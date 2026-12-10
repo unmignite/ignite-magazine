@@ -2039,7 +2039,26 @@ button { font-family: inherit; cursor: pointer; }
   font-size: 1.3rem;
 }
 .editor-body .tiptap img { max-width: 100%; }
-.editor-body .tiptap img.ProseMirror-selectednode { outline: 4px solid var(--pink); }
+.editor-body .tiptap img.ProseMirror-selectednode,
+.editor-body .tiptap .ProseMirror-selectednode > .img-credit-wrap img { outline: 4px solid var(--pink); }
+/* Each image's credit box — see ImageWithCredit in Editor.jsx. Studio only:
+   the article page draws the caption from the image's alt text. */
+.editor-body .tiptap .img-credit-wrap { display: block; }
+.editor-body .tiptap .img-credit-wrap img { display: block; }
+.editor-body .tiptap .img-credit-input {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--grey-light);
+  background: transparent;
+  font: inherit;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--grey);
+}
+.editor-body .tiptap .img-credit-input:focus { outline: 2px solid var(--pink); border-color: transparent; color: var(--black); }
+.editor-body .tiptap .img-credit-input.is-empty { border-style: dashed; }
 /* Pasted or dropped, still uploading — see insertImageFiles in Editor.jsx. */
 .editor-body .tiptap img[src^="blob:"] { opacity: 0.4; }
 .editor-body .tiptap ul, .editor-body .tiptap ol { padding-left: 1.4em; }

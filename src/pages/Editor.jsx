@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useEditor, EditorContent } from '@tiptap/react'
+import { useEditor, EditorContent, NodeViewWrapper, ReactNodeViewRenderer } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Image from '@tiptap/extension-image'
 import LinkExt from '@tiptap/extension-link'
@@ -54,8 +54,58 @@ const slugify = (t) =>
 // page draws the caption from there. It used to be inserted as a separate
 // italic paragraph, which looked different from every migrated article and
 // came adrift from its image the moment anyone edited around it.
-const askCredit = () =>
-  (window.prompt('Photo credit (optional — shown under the image)') || '').trim()
+//
+// In the Studio every image carries its own credit box underneath it, so a
+// credit can be added or corrected at any time by typing into it — no pop-up
+// when the image goes in, and no re-uploading to fix a typo. What gets saved is
+// still a plain <img alt="…">; the box exists only in the editor.
+function ImageWithCredit({ node, editor, getPos }) {
+  const alt = node.attrs.alt || ''
+  const inputRef = useRef(null)
+  // Kept locally while typing: the round trip through the document re-renders
+  // this view a beat later, and a controlled input fed from that would throw
+  // the caret to the end on every keystroke.
+  const [value, setValue] = useState(alt)
+  useEffect(() => {
+    if (document.activeElement !== inputRef.current) setValue(alt)
+  }, [alt])
+
+  const setCredit = (v) => {
+    setValue(v)
+    const pos = typeof getPos === 'function' ? getPos() : null
+    if (typeof pos !== 'number' || !editor.isEditable) return
+    editor.view.dispatch(editor.state.tr.setNodeAttribute(pos, 'alt', v))
+  }
+
+  return (
+    <NodeViewWrapper className="img-credit-wrap">
+      <img src={node.attrs.src} alt={alt} title={node.attrs.title || undefined} />
+      <input
+        ref={inputRef}
+        className={`img-credit-input${value.trim() ? '' : ' is-empty'}`}
+        value={value}
+        onChange={(e) => setCredit(e.target.value)}
+        onBlur={() => value !== value.trim() && setCredit(value.trim())}
+        onKeyDown={(e) => {
+          // Enter or Escape hands the cursor back to the story, just below.
+          if (e.key !== 'Enter' && e.key !== 'Escape') return
+          e.preventDefault()
+          const pos = getPos()
+          if (typeof pos === 'number') editor.chain().focus(pos + node.nodeSize).run()
+        }}
+        placeholder="Add photo credit (shown under the image)…"
+        aria-label="Photo credit"
+        spellCheck
+      />
+    </NodeViewWrapper>
+  )
+}
+
+const ImageExt = Image.extend({
+  addNodeView() {
+    return ReactNodeViewRenderer(ImageWithCredit)
+  },
+})
 
 const imageFiles = (data) => Array.from(data?.files || []).filter((f) => f.type.startsWith('image/'))
 
@@ -99,7 +149,7 @@ function insertImageFiles(view, files, pos) {
 
     try {
       const src = await uploadImage(file)
-      replace({ src, alt: askCredit() })
+      replace({ src })
     } catch (err) {
       replace(null)
       alert(err.message)
@@ -122,7 +172,7 @@ function Toolbar({ editor }) {
   const addImageByUrl = () => {
     const url = window.prompt('Image URL')
     if (!url) return
-    editor.chain().focus().setImage({ src: url, alt: askCredit() }).run()
+    editor.chain().focus().setImage({ src: url, alt: '' }).run()
   }
 
   const addImageByUpload = async (e) => {
@@ -131,7 +181,7 @@ function Toolbar({ editor }) {
     e.target.value = ''
     try {
       const url = await uploadImage(file)
-      editor.chain().focus().setImage({ src: url, alt: askCredit() }).run()
+      editor.chain().focus().setImage({ src: url, alt: '' }).run()
     } catch (err) {
       alert(err.message)
     }
@@ -257,7 +307,7 @@ function EditorForm({ existing }) {
     extensions: [
       StarterKit,
       Underline,
-      Image,
+      ImageExt,
       LinkExt.configure({ openOnClick: false }),
       TextStyle,
       Color,
