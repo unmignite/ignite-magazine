@@ -1362,7 +1362,10 @@ button { font-family: inherit; cursor: pointer; }
   font-weight: 400;
 }
 .article-body > * + * { margin-top: 1.35em; }
-.article-body p:first-of-type::first-letter {
+/* The story's opening paragraph only. `.article-body p:first-of-type` used to
+   catch the first paragraph inside every pull quote too, giving each quote a
+   giant first letter (and its opening quote mark) wedged into the text. */
+.article-body > p:first-of-type::first-letter {
   font-family: var(--font-display);
   font-weight: 900;
   font-size: 3.4em;
@@ -1380,14 +1383,38 @@ button { font-family: inherit; cursor: pointer; }
 }
 .article-body h2 { font-size: 1.7rem; }
 .article-body h3 { font-size: 1.25rem; }
-.article-body blockquote {
-  border-left: 6px solid var(--accent-ink, var(--pink));
-  padding: 0.4em 0 0.4em 1.2em;
+/* Pull quotes: set between two heavy rules, with a tab of the section's
+   colour on the top one. No added quote marks — most quotes bring their own. */
+.article-body blockquote,
+.editor-body .tiptap blockquote {
+  position: relative;
+  margin: 2.4em 0;
+  padding: 1.1em 0 1.2em;
+  border-top: 3px solid var(--black);
+  border-bottom: 3px solid var(--black);
   font-family: var(--font-serif);
   font-style: italic;
-  font-size: 1.35rem;
-  line-height: 1.5;
+  font-size: 1.5rem;
+  line-height: 1.4;
   color: var(--black);
+}
+.article-body blockquote::before,
+.editor-body .tiptap blockquote::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -6px;
+  width: 72px;
+  height: 9px;
+  background: var(--accent-ink, var(--pink));
+}
+.article-body blockquote > * + *,
+.editor-body .tiptap blockquote > * + * { margin-top: 0.7em; }
+.article-body blockquote p,
+.editor-body .tiptap blockquote p { font-size: inherit; line-height: inherit; }
+@media (max-width: 640px) {
+  .article-body blockquote,
+  .editor-body .tiptap blockquote { font-size: 1.25rem; }
 }
 .article-body img { width: 100%; margin: 0 auto; }
 
@@ -2031,13 +2058,6 @@ button { font-family: inherit; cursor: pointer; }
 }
 .editor-body .tiptap h2 { font-size: 1.6rem; }
 .editor-body .tiptap h3 { font-size: 1.2rem; }
-.editor-body .tiptap blockquote {
-  border-left: 6px solid var(--pink);
-  padding: 0.3em 0 0.3em 1.1em;
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 1.3rem;
-}
 .editor-body .tiptap img { max-width: 100%; }
 .editor-body .tiptap img.ProseMirror-selectednode,
 .editor-body .tiptap .ProseMirror-selectednode > .img-credit-wrap img { outline: 4px solid var(--pink); }
